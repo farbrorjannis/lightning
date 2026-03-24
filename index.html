@@ -1,53 +1,204 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Konstlabbet - Ljussimulator Prototyp</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portrait Light Lab - Konstlabbet</title>
     <style>
-        body { font-family: sans-serif; text-align: center; background: #f0f0f0; padding: 20px; }
-        #container { position: relative; display: inline-block; max-width: 500px; background: white; padding: 10px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        canvas { max-width: 100%; height: auto; border-radius: 4px; }
-        .controls { margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
-        button { padding: 10px 20px; cursor: pointer; border: none; border-radius: 4px; background: #4A90E2; color: white; font-weight: bold; }
-        button:hover { background: #357ABD; }
-        .info { margin-top: 15px; color: #666; font-size: 0.9em; }
+        :root {
+            --primary: #4A90E2;
+            --dark: #2C3E50;
+            --light: #F8F9FA;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eee; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        .header { padding: 20px; text-align: center; }
+        h1 { margin: 0; color: var(--dark); font-size: 1.5rem; }
+
+        #lab-container {
+            background: white;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 90vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #canvas-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #ddd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            display: block;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        button {
+            border: none;
+            background: var(--light);
+            padding: 12px 5px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            color: var(--dark);
+        }
+
+        button:hover { background: var(--primary); color: white; }
+        button.active { background: var(--dark); color: white; }
+
+        .utility-bar {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .btn-main { background: var(--primary); color: white; flex: 1; padding: 15px; border-radius: 15px; }
+        .btn-value { background: #6c757d; color: white; flex: 1; }
+
+        #file-input { display: none; }
     </style>
 </head>
 <body>
 
-    <h2>Konstlabbet: Porträtt-ljus</h2>
-    
-    <div id="container">
-        <canvas id="output_canvas"></canvas>
+<div class="header">
+    <h1>Portrait Light Lab</h1>
+</div>
+
+<div id="lab-container">
+    <div id="canvas-wrapper">
+        <canvas id="mainCanvas"></canvas>
+        <p id="placeholder-text" style="position:absolute; color:#888;">Upload a portrait to start</p>
     </div>
 
     <div class="controls">
-        <button onclick="setLight('rembrandt')">Rembrandt</button>
-        <button onclick="setLight('side')">Sidoljus</button>
-        <button onclick="setLight('top')">Ovanifrån</button>
-        <button onclick="resetLight()">Original</button>
+        <button onclick="applyLight('rembrandt')" id="btn-rembrandt">Rembrandt</button>
+        <button onclick="applyLight('side')" id="btn-side">Side</button>
+        <button onclick="applyLight('top')" id="btn-top">Top</button>
+        <button onclick="applyLight('original')" class="active" id="btn-original">Original</button>
     </div>
 
-    <p class="info">Klicka på en knapp för att simulera ljuset på ansiktets anatomi.</p>
+    <div class="utility-bar">
+        <button class="btn-value" onclick="toggleValues()" id="btn-val">Values: OFF</button>
+        <button class="btn-main" onclick="document.getElementById('file-input').click()">Upload Image</button>
+        <button class="btn-main" style="background:#28a745" onclick="downloadImage()">Download</button>
+    </div>
+    <input type="file" id="file-input" accept="image/*">
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh"></script>
-    
-    <script>
-        // Detta är en förenklad "placeholder"-logik för att visa principen.
-        // I den skarpa versionen ritar vi skuggor baserat på ansikts-nätet (Face Mesh).
-        
-        function setLight(type) {
-            const canvas = document.getElementById('output_canvas');
-            const ctx = canvas.getContext('2d');
-            
-            // Logik för att simulera skuggor
-            alert("Här aktiveras " + type + "-läget. \n\nI den färdiga koden räknar MediaPipe ut var näsan och kinderna är och ritar mörkare partier där ljuset inte når.");
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    const fileInput = document.getElementById('file-input');
+    let originalImage = null;
+    let currentLight = 'original';
+    let valuesMode = false;
+
+    fileInput.onchange = (e) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                originalImage = img;
+                render();
+                document.getElementById('placeholder-text').style.display = 'none';
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    };
+
+    function applyLight(type) {
+        currentLight = type;
+        document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + type).classList.add('active');
+        render();
+    }
+
+    function toggleValues() {
+        valuesMode = !valuesMode;
+        document.getElementById('btn-val').innerText = valuesMode ? "Values: ON" : "Values: OFF";
+        render();
+    }
+
+    function render() {
+        if (!originalImage) return;
+
+        canvas.width = originalImage.width;
+        canvas.height = originalImage.height;
+        ctx.drawImage(originalImage, 0, 0);
+
+        // Apply Light Overlays
+        if (currentLight !== 'original') {
+            const gradient = createLightGradient(currentLight);
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'source-over';
         }
 
-        function resetLight() {
-            alert("Återställer till platt ljus.");
+        // Apply Value Mode (Posterization)
+        if (valuesMode) {
+            let imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                // Core: 4 steps of values
+                let val = Math.floor(avg / 64) * 64;
+                data[i] = data[i+1] = data[i+2] = val;
+            }
+            ctx.putImageData(imgData, 0, 0);
         }
+    }
+
+    function createLightGradient(type) {
+        let grad;
+        const w = canvas.width;
+        const h = canvas.height;
         
-        // Här skulle vi initiera kameran och Face Mesh
-    </script>
+        if (type === 'rembrandt') {
+            grad = ctx.createRadialGradient(w*0.3, h*0.3, 0, w*0.5, h*0.5, w);
+            grad.addColorStop(0, 'white');
+            grad.addColorStop(0.6, '#333');
+        } else if (type === 'side') {
+            grad = ctx.createLinearGradient(0, 0, w, 0);
+            grad.addColorStop(0, 'white');
+            grad.addColorStop(1, '#222');
+        } else if (type === 'top') {
+            grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, 'white');
+            grad.addColorStop(0.7, '#222');
+        }
+        return grad;
+    }
+
+    function downloadImage() {
+        const link = document.createElement('a');
+        link.download = 'konstlabbet-portrait.png';
+        link.href = canvas.toDataURL();
+        link.click();
+    }
+</script>
+
 </body>
 </html>
