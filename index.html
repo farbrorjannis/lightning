@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Konstlabbet - Ljussimulator Prototyp</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f0f0; padding: 20px; }
+        #container { position: relative; display: inline-block; max-width: 500px; background: white; padding: 10px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        canvas { max-width: 100%; height: auto; border-radius: 4px; }
+        .controls { margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+        button { padding: 10px 20px; cursor: pointer; border: none; border-radius: 4px; background: #4A90E2; color: white; font-weight: bold; }
+        button:hover { background: #357ABD; }
+        .info { margin-top: 15px; color: #666; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <h2>Konstlabbet: Porträtt-ljus</h2>
+    
+    <div id="container">
+        <canvas id="output_canvas"></canvas>
+    </div>
+
+    <div class="controls">
+        <button onclick="setLight('rembrandt')">Rembrandt</button>
+        <button onclick="setLight('side')">Sidoljus</button>
+        <button onclick="setLight('top')">Ovanifrån</button>
+        <button onclick="resetLight()">Original</button>
+    </div>
+
+    <p class="info">Klicka på en knapp för att simulera ljuset på ansiktets anatomi.</p>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh"></script>
+    
+    <script>
+        // Detta är en förenklad "placeholder"-logik för att visa principen.
+        // I den skarpa versionen ritar vi skuggor baserat på ansikts-nätet (Face Mesh).
+        
+        function setLight(type) {
+            const canvas = document.getElementById('output_canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Logik för att simulera skuggor
+            alert("Här aktiveras " + type + "-läget. \n\nI den färdiga koden räknar MediaPipe ut var näsan och kinderna är och ritar mörkare partier där ljuset inte når.");
+        }
+
+        function resetLight() {
+            alert("Återställer till platt ljus.");
+        }
+        
+        // Här skulle vi initiera kameran och Face Mesh
+    </script>
+</body>
+</html>
